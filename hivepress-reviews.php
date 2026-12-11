@@ -2,7 +2,7 @@
 /**
  * Plugin Name: HivePress Reviews
  * Description: Allow users to rate and review listings.
- * Requires at least: 5.0
+ * Requires at least: 5.7
  * Requires PHP: 7.4
  * Version: 1.4.1
  * Author: HivePress
