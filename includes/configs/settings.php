@@ -78,10 +78,11 @@ return [
 					],
 
 					'review_allow_replies'     => [
-						'label'   => esc_html__( 'Replies', 'hivepress-reviews' ),
-						'caption' => esc_html__( 'Allow replying to reviews', 'hivepress-reviews' ),
-						'type'    => 'checkbox',
-						'_order'  => 50,
+						'label'       => esc_html__( 'Replies', 'hivepress-reviews' ),
+						'caption'     => esc_html__( 'Allow replying to reviews', 'hivepress-reviews' ),
+						'description' => esc_html__( 'Check this option to allow vendors to reply to reviews of their listings.', 'hivepress-reviews' ),
+						'type'        => 'checkbox',
+						'_order'      => 50,
 					],
 
 					'review_criteria'          => [

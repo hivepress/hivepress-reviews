@@ -7,6 +7,8 @@
 		container.find(hivepress.getSelector('rating')).each(function() {
 			var field = $(this);
 
+			field.removeAttr('data-star-type data-target data-target-score');
+
 			field.raty({
 				starType: 'i',
 				starOff: 'fas fa-star',

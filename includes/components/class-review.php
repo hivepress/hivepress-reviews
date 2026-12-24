@@ -57,7 +57,7 @@ final class Review extends Component {
 
 		// Delete reviews.
 		add_action( 'hivepress/v1/models/user/delete', [ $this, 'delete_reviews' ] );
-		add_action( 'hivepress/v1/events/daily', [ $this, 'delete_review_drafts' ] );
+		add_action( 'hivepress/v1/events/hourly', [ $this, 'delete_review_drafts' ] );
 
 		// Alter menus.
 		add_filter( 'hivepress/v1/menus/listing_manage/items', [ $this, 'alter_listing_manage_menu' ], 100, 2 );
@@ -78,55 +78,11 @@ final class Review extends Component {
 	/**
 	 * Gets review draft.
 	 *
+	 * @deprecated since version 1.4.2.
 	 * @return object
 	 */
 	public function get_review_draft() {
-		$draft = hivepress()->request->get_context( 'review_draft' );
-
-		if ( ! $draft ) {
-
-			// Get cached draft ID.
-			$draft_id = hivepress()->cache->get_user_cache( get_current_user_id(), 'draft_id', 'models/review' );
-
-			if ( is_null( $draft_id ) ) {
-
-				// Get draft ID.
-				$draft_id = Models\Review::query()->filter(
-					[
-						'author'      => get_current_user_id(),
-						'listing__in' => [ 0 ],
-					]
-				)->get_first_id();
-
-				if ( ! $draft_id ) {
-
-					// Add draft.
-					$draft_id = (int) wp_insert_comment(
-						[
-							'comment_type'    => 'hp_review',
-							'user_id'         => get_current_user_id(),
-							'comment_post_ID' => 0,
-						]
-					);
-				}
-
-				// Cache draft ID.
-				if ( $draft_id ) {
-					hivepress()->cache->set_user_cache( get_current_user_id(), 'draft_id', 'models/review', $draft_id );
-				}
-			}
-
-			if ( $draft_id ) {
-
-				// Get draft.
-				$draft = Models\Review::query()->get_by_id( $draft_id );
-
-				// Set request context.
-				hivepress()->request->set_context( 'review_draft', $draft );
-			}
-		}
-
-		return $draft;
+		return hivepress()->model->get_draft( 'review' );
 	}
 
 	/**
@@ -173,7 +129,11 @@ final class Review extends Component {
 	 * @return array
 	 */
 	public function alter_settings( $settings ) {
-		if ( get_option( 'hp_installed_time' ) < strtotime( '2025-10-21' ) ) {
+
+		// Get installation time.
+		$installed_time = absint( get_option( 'hp_installed_time' ) );
+
+		if ( $installed_time && $installed_time < strtotime( '2025-10-21' ) ) {
 			$settings['reviews']['sections']['display']['fields']['reviews_per_page']['default'] = 10;
 		}
 
@@ -515,20 +475,27 @@ final class Review extends Component {
 
 	/**
 	 * Deletes review drafts.
+	 *
+	 * @deprecated since version 1.4.2.
 	 */
 	public function delete_review_drafts() {
-
-		// Check settings.
-		if ( ! get_option( 'hp_review_allow_attachment' ) ) {
-			return;
-		}
 
 		// Delete drafts.
 		Models\Review::query()->filter(
 			[
 				'listing__in' => [ 0 ],
 			]
-		)->delete();
+		)->set_args(
+			[
+				'meta_query' => [
+					[
+						'key'     => 'hp_drafted',
+						'compare' => 'NOT EXISTS',
+					],
+				],
+			]
+		)->limit( 100 )
+		->delete();
 	}
 
 	/**
