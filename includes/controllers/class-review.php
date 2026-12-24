@@ -39,10 +39,11 @@ final class Review extends Controller {
 					],
 
 					'review_submit_action' => [
-						'base'   => 'reviews_resource',
-						'method' => 'POST',
-						'action' => [ $this, 'submit_review' ],
-						'rest'   => true,
+						'base'     => 'reviews_resource',
+						'method'   => 'POST',
+						'action'   => [ $this, 'submit_review' ],
+						'throttle' => 10,
+						'rest'     => true,
 					],
 				],
 			],
@@ -181,7 +182,7 @@ final class Review extends Controller {
 		}
 
 		// Check permissions.
-		if ( ! current_user_can( 'edit_users' ) && get_current_user_id() !== $author->get_id() ) {
+		if ( ! current_user_can( 'edit_user', $author->get_id() ) && get_current_user_id() !== $author->get_id() ) {
 			return hp\rest_error( 403 );
 		}
 
@@ -247,18 +248,11 @@ final class Review extends Controller {
 		if ( get_option( 'hp_review_allow_attachment' ) && ! $form->get_value( 'parent' ) ) {
 
 			// Get review draft.
-			$review_draft = hivepress()->review->get_review_draft();
+			$review_draft = hivepress()->model->get_draft( 'review' );
 
-			if ( $review_draft && $review_draft->get_attachment__id() ) {
-
-				// Get attachment.
-				$attachment = $review_draft->get_attachment();
-
-				if ( $attachment ) {
-
-					// Set attachment.
-					$review->set_attachment( $attachment->get_id() );
-				}
+			// Set attachment.
+			if ( $review_draft && $review_draft->get_attachment() ) {
+				$review->set_attachment( $review_draft->get_attachment__id() );
 			}
 		}
 
@@ -266,11 +260,9 @@ final class Review extends Controller {
 			return hp\rest_error( 400, $review->_get_errors() );
 		}
 
-		// Set attachment.
-		if ( isset( $attachment ) ) {
-			$attachment->set_parent( $review->get_id() )->save_parent();
-
-			$review_draft->set_attachment( null )->save_attachment();
+		// Move attachments.
+		if ( isset( $review_draft ) ) {
+			hivepress()->attachment->move_attachments( $review_draft, $review, 'attachment' );
 		}
 
 		return hp\rest_response(
