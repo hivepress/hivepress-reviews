@@ -57,7 +57,7 @@ final class Review extends Component {
 
 		// Delete reviews.
 		add_action( 'hivepress/v1/models/user/delete', [ $this, 'delete_reviews' ] );
-		add_action( 'hivepress/v1/events/daily', [ $this, 'delete_review_drafts' ] );
+		add_action( 'hivepress/v1/events/hourly', [ $this, 'delete_review_drafts' ] );
 
 		// Alter menus.
 		add_filter( 'hivepress/v1/menus/listing_manage/items', [ $this, 'alter_listing_manage_menu' ], 100, 2 );
@@ -480,11 +480,6 @@ final class Review extends Component {
 	 */
 	public function delete_review_drafts() {
 
-		// Check settings.
-		if ( ! get_option( 'hp_review_allow_attachment' ) ) {
-			return;
-		}
-
 		// Delete drafts.
 		Models\Review::query()->filter(
 			[
@@ -499,7 +494,8 @@ final class Review extends Component {
 					],
 				],
 			]
-		)->delete();
+		)->limit( 100 )
+		->delete();
 	}
 
 	/**
